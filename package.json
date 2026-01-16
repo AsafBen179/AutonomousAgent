@@ -1,0 +1,39 @@
+{
+  "name": "autonomous-agent-core",
+  "version": "0.1.0",
+  "description": "Universal Autonomous Agent Core - Secure AI operating layer for Windows 11",
+  "main": "dist/guard/index.js",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx watch src/guard/index.ts",
+    "guard": "node dist/guard/index.js",
+    "test": "vitest",
+    "lint": "eslint src/"
+  },
+  "keywords": [
+    "autonomous-agent",
+    "mcp-server",
+    "safety-guard",
+    "ai-automation"
+  ],
+  "author": "Asaf",
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "better-sqlite3": "^11.0.0",
+    "winston": "^3.11.0",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.8",
+    "@types/node": "^20.10.0",
+    "tsx": "^4.7.0",
+    "typescript": "^5.3.0",
+    "vitest": "^1.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
