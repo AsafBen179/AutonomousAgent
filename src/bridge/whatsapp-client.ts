@@ -157,13 +157,17 @@ export class WhatsAppClient {
           'X-API-Key': process.env.WHATSAPP_API_KEY || 'your-secure-api-key-change-this-in-production'
         },
         body: JSON.stringify({
-          to: this.config.adminPhones[0],
-          message: message
+          phoneNumber: this.config.adminPhones[0],
+          message: message,
+          countryCode: '972'
         })
       });
 
       if (!response.ok) {
-        console.error(`WhatsApp API error: ${response.status}`);
+        const errorBody = await response.text();
+        console.error(`WhatsApp API error: ${response.status} - ${errorBody}`);
+      } else {
+        console.error('WhatsApp notification sent successfully');
       }
     } catch (error) {
       console.error('Failed to send WhatsApp message:', error);

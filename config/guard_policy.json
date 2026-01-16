@@ -137,7 +137,7 @@
   "whatsapp": {
     "apiUrl": "http://localhost:3000",
     "webhookUrl": "http://localhost:3001/webhook/whatsapp",
-    "adminPhones": ["972501234567"],
+    "adminPhones": ["538410266"],
     "notificationGroup": "UAAC-Notifications"
   },
 
