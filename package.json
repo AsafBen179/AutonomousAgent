@@ -6,9 +6,11 @@
   "type": "module",
   "scripts": {
     "build": "tsc",
-    "dev": "tsx watch src/guard/index.ts",
+    "dev": "tsx watch src/agent-core.ts",
+    "start": "node dist/agent-core.js",
     "guard": "node dist/guard/index.js",
-    "test": "vitest",
+    "memory": "node dist/memory/index.js",
+    "test": "npx tsx test-classifier.ts && npx tsx test-memory.ts",
     "lint": "eslint src/"
   },
   "keywords": [
