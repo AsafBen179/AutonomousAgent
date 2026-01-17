@@ -21,12 +21,16 @@ import { getPlanner } from '../planner/planner.js';
 import { getWebOperator } from './web-operator/web-operator.js';
 import { getBrowserGuard } from './web-operator/browser-guard.js';
 import { getKnowledgeBase } from '../memory/knowledge-base.js';
+import { getSelfCorrector } from './self-correction/self-corrector.js';
+import { getCryptoNewsScraper } from './scrapers/crypto-news.js';
 
 // Initialize components
 const planner = getPlanner();
 const webOperator = getWebOperator(false); // Run with visible browser for demo
 const browserGuard = getBrowserGuard();
 const kb = getKnowledgeBase();
+const selfCorrector = getSelfCorrector();
+const cryptoScraper = getCryptoNewsScraper();
 
 // Tool schemas
 const CreatePlanSchema = z.object({
@@ -69,6 +73,34 @@ const TypeSchema = z.object({
   session_id: z.string().describe('Browser session ID'),
   selector: z.string().describe('CSS selector for input'),
   text: z.string().describe('Text to type')
+});
+
+// Self-Correction Schemas
+const AnalyzeFailureSchema = z.object({
+  action: z.string().describe('The action that failed (click, navigate, type, waitForSelector)'),
+  selector: z.string().optional().describe('CSS selector if applicable'),
+  url: z.string().optional().describe('URL being accessed'),
+  error_message: z.string().describe('The error message'),
+  stack_trace: z.string().optional().describe('Stack trace if available'),
+  page_content: z.string().optional().describe('Page HTML at time of failure')
+});
+
+const SelfCorrectSchema = z.object({
+  action: z.string().describe('The action that failed'),
+  selector: z.string().optional().describe('CSS selector if applicable'),
+  url: z.string().optional().describe('URL being accessed'),
+  error_message: z.string().describe('The error message'),
+  stack_trace: z.string().optional().describe('Stack trace'),
+  page_content: z.string().optional().describe('Page HTML for selector analysis')
+});
+
+const ScrapeCryptoNewsSchema = z.object({
+  source: z.enum(['coindesk', 'decrypt']).optional().describe('News source (default: coindesk)'),
+  count: z.number().optional().describe('Number of articles to extract (default: 3)')
+});
+
+const AnalyzeSentimentSchema = z.object({
+  text: z.string().describe('Text to analyze for sentiment')
 });
 
 // Create MCP Server
@@ -299,6 +331,116 @@ URLs are classified as:
         name: 'list_sessions',
         description: 'List all active browser sessions',
         inputSchema: { type: 'object', properties: {} }
+      },
+
+      // === SELF-CORRECTION TOOLS ===
+      {
+        name: 'analyze_failure',
+        description: `Analyze why a Playwright/web automation action failed.
+
+Uses Root Cause Analysis (RCA) to:
+1. Categorize the failure (selector_outdated, timeout, network_error, etc.)
+2. Search Memory for similar past failures and solutions
+3. Extract evidence from error messages
+4. Suggest corrective actions
+
+Returns detailed analysis including confidence score and suggested fixes.`,
+        inputSchema: {
+          type: 'object',
+          properties: {
+            action: { type: 'string', description: 'The action that failed' },
+            selector: { type: 'string', description: 'CSS selector if applicable' },
+            url: { type: 'string', description: 'URL being accessed' },
+            error_message: { type: 'string', description: 'The error message' },
+            stack_trace: { type: 'string', description: 'Stack trace if available' },
+            page_content: { type: 'string', description: 'Page HTML at time of failure' }
+          },
+          required: ['action', 'error_message']
+        }
+      },
+      {
+        name: 'self_correct',
+        description: `Attempt automated self-correction for a web automation failure.
+
+This tool will:
+1. Run RCA analysis on the failure
+2. Query Memory for past solutions
+3. Propose a code fix (only to src/skills/ files)
+4. Submit fix to Guard for security validation
+5. Apply fix if approved
+6. Report outcome to Memory and WhatsApp
+
+IMPORTANT: Can only modify files in src/skills/ or playbooks/.
+The Guard validates all proposed code changes for forbidden patterns.`,
+        inputSchema: {
+          type: 'object',
+          properties: {
+            action: { type: 'string', description: 'The action that failed' },
+            selector: { type: 'string', description: 'CSS selector if applicable' },
+            url: { type: 'string', description: 'URL being accessed' },
+            error_message: { type: 'string', description: 'The error message' },
+            stack_trace: { type: 'string', description: 'Stack trace' },
+            page_content: { type: 'string', description: 'Page HTML for analysis' }
+          },
+          required: ['action', 'error_message']
+        }
+      },
+      {
+        name: 'propose_fix',
+        description: `Propose a fix for a failure without applying it.
+
+Useful for reviewing what changes would be made before executing self_correct.
+Returns the proposed fix details and Guard validation results.`,
+        inputSchema: {
+          type: 'object',
+          properties: {
+            action: { type: 'string', description: 'The action that failed' },
+            selector: { type: 'string', description: 'CSS selector' },
+            url: { type: 'string', description: 'URL' },
+            error_message: { type: 'string', description: 'Error message' },
+            page_content: { type: 'string', description: 'Page HTML' }
+          },
+          required: ['action', 'error_message']
+        }
+      },
+
+      // === CRYPTO NEWS TOOLS ===
+      {
+        name: 'scrape_crypto_news',
+        description: `Scrape top crypto news from CoinDesk or Decrypt.
+
+This is the Web-Operator Playground demonstrating:
+1. Live site navigation and scraping
+2. Automatic sentiment analysis of headlines
+3. Self-evolution - if selectors fail, attempts to find new ones
+4. Memory integration - saves successful patterns as playbooks
+
+Returns top articles with sentiment analysis (POSITIVE/NEUTRAL/NEGATIVE).`,
+        inputSchema: {
+          type: 'object',
+          properties: {
+            source: {
+              type: 'string',
+              enum: ['coindesk', 'decrypt'],
+              description: 'News source (default: coindesk)'
+            },
+            count: {
+              type: 'number',
+              description: 'Number of articles (default: 3)'
+            }
+          }
+        }
+      },
+      {
+        name: 'analyze_sentiment',
+        description: 'Analyze the sentiment of a text (crypto/financial context)',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            text: { type: 'string', description: 'Text to analyze' }
+          },
+          required: ['text']
+        }
       }
     ]
   };
@@ -597,6 +739,220 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
       return {
         content: [{ type: 'text', text: `🌐 Active Sessions:\n${info}` }]
+      };
+    }
+
+    // === SELF-CORRECTION TOOLS ===
+    case 'analyze_failure': {
+      const parsed = AnalyzeFailureSchema.parse(args);
+
+      const result = await selfCorrector.analyzeFailure({
+        action: parsed.action,
+        selector: parsed.selector,
+        url: parsed.url,
+        errorMessage: parsed.error_message,
+        stackTrace: parsed.stack_trace,
+        pageContent: parsed.page_content
+      });
+
+      const categoryEmoji: Record<string, string> = {
+        selector_outdated: '🎯',
+        timeout: '⏱️',
+        network_error: '🌐',
+        permission_denied: '🔒',
+        logic_error: '🐛',
+        environment_change: '🔄',
+        dependency_issue: '📦',
+        insufficient_context: '❓',
+        unknown: '❔'
+      };
+
+      let response = `🔍 RCA Analysis: ${result.analysis.id}\n\n`;
+      response += `Category: ${categoryEmoji[result.analysis.category] || '❔'} ${result.analysis.category}\n`;
+      response += `Confidence: ${(result.analysis.confidence * 100).toFixed(0)}%\n`;
+      response += `Root Cause: ${result.analysis.rootCause}\n\n`;
+
+      if (result.analysis.evidence.length > 0) {
+        response += `Evidence:\n${result.analysis.evidence.map(e => `  - ${e}`).join('\n')}\n\n`;
+      }
+
+      if (result.memorySolutions.length > 0) {
+        response += `Memory Solutions:\n`;
+        for (const sol of result.memorySolutions) {
+          response += `  - [${(sol.similarity * 100).toFixed(0)}%] ${sol.summary}\n`;
+          if (sol.solution) {
+            response += `    Fix: ${sol.solution.substring(0, 100)}\n`;
+          }
+        }
+        response += '\n';
+      }
+
+      response += `Suggested Actions:\n${result.suggestedActions.map((a, i) => `  ${i + 1}. ${a}`).join('\n')}`;
+
+      return {
+        content: [{ type: 'text', text: response }]
+      };
+    }
+
+    case 'self_correct': {
+      const parsed = SelfCorrectSchema.parse(args);
+
+      const result = await selfCorrector.analyzeAndCorrect({
+        action: parsed.action,
+        selector: parsed.selector,
+        url: parsed.url,
+        errorMessage: parsed.error_message,
+        stackTrace: parsed.stack_trace,
+        pageContent: parsed.page_content
+      });
+
+      let response = result.success
+        ? `✅ Self-Correction Applied\n\n`
+        : `❌ Self-Correction ${result.proposedFix ? 'Blocked' : 'No Fix Available'}\n\n`;
+
+      response += `Analysis: ${result.analysis.category} (${(result.analysis.confidence * 100).toFixed(0)}% confidence)\n`;
+      response += `Root Cause: ${result.analysis.rootCause}\n\n`;
+
+      if (result.memorySolution) {
+        response += `Memory Solution Found:\n`;
+        response += `  Lesson #${result.memorySolution.lessonId}\n`;
+        response += `  Solution: ${result.memorySolution.solution.substring(0, 150)}\n`;
+        response += `  Confidence: ${(result.memorySolution.confidence * 100).toFixed(0)}%\n\n`;
+      }
+
+      if (result.proposedFix) {
+        response += `Proposed Fix:\n`;
+        response += `  Target: ${result.proposedFix.targetFile}\n`;
+        response += `  Description: ${result.proposedFix.description}\n`;
+        response += `  Guard Validation: ${result.proposedFix.guardValidation.passed ? '✅ PASSED' : '❌ BLOCKED'}\n`;
+
+        if (!result.proposedFix.guardValidation.passed) {
+          response += `  Violations: ${result.proposedFix.guardValidation.violations.join(', ')}\n`;
+        }
+
+        response += `  Applied: ${result.applied ? 'Yes' : 'No'}\n`;
+      }
+
+      response += `\nMessage: ${result.message}`;
+
+      return {
+        content: [{ type: 'text', text: response }]
+      };
+    }
+
+    case 'propose_fix': {
+      const parsed = SelfCorrectSchema.parse(args);
+
+      const result = await selfCorrector.proposeFix({
+        action: parsed.action,
+        selector: parsed.selector,
+        url: parsed.url,
+        errorMessage: parsed.error_message,
+        stackTrace: parsed.stack_trace,
+        pageContent: parsed.page_content
+      });
+
+      if (!result.proposal) {
+        return {
+          content: [{ type: 'text', text: '❌ No fix could be proposed for this failure.' }]
+        };
+      }
+
+      let response = `📝 Proposed Fix\n\n`;
+      response += `Target File: ${result.proposal.targetFile}\n`;
+      response += `Description: ${result.proposal.description}\n\n`;
+
+      if (result.proposal.codeChanges.length > 0) {
+        response += `Code Changes:\n`;
+        for (const change of result.proposal.codeChanges) {
+          response += `  Search: "${change.search.substring(0, 50)}..."\n`;
+          response += `  Replace: "${change.replace.substring(0, 50)}..."\n\n`;
+        }
+      }
+
+      response += `Guard Validation: ${result.validation.passed ? '✅ PASSED' : '❌ BLOCKED'}\n`;
+      if (!result.validation.passed) {
+        response += `Violations:\n${result.validation.violations.map(v => `  - ${v}`).join('\n')}\n`;
+      }
+
+      response += `\nCan Apply: ${result.canApply ? 'Yes - run self_correct to apply' : 'No'}`;
+
+      return {
+        content: [{ type: 'text', text: response }]
+      };
+    }
+
+    // === CRYPTO NEWS TOOLS ===
+    case 'scrape_crypto_news': {
+      const parsed = ScrapeCryptoNewsSchema.parse(args);
+
+      const result = await cryptoScraper.scrapeTopNews(
+        parsed.source || 'coindesk',
+        parsed.count || 3
+      );
+
+      if (!result.success) {
+        return {
+          content: [{
+            type: 'text',
+            text: `❌ Scraping Failed\n\nSource: ${result.source}\nError: ${result.error}`
+          }]
+        };
+      }
+
+      let response = `📰 Crypto News from ${result.source}\n\n`;
+
+      for (let i = 0; i < result.articles.length; i++) {
+        const article = result.articles[i];
+        const sentimentEmoji = {
+          POSITIVE: '📈',
+          NEGATIVE: '📉',
+          NEUTRAL: '➡️'
+        }[article.sentiment.label];
+
+        response += `${i + 1}. ${sentimentEmoji} ${article.title}\n`;
+        response += `   Sentiment: ${article.sentiment.label} (${article.sentiment.score})\n`;
+        if (article.sentiment.keywords.length > 0) {
+          response += `   Keywords: ${article.sentiment.keywords.join(', ')}\n`;
+        }
+        if (article.url) {
+          response += `   URL: ${article.url}\n`;
+        }
+        response += '\n';
+      }
+
+      if (result.selfEvolved) {
+        response += `🔄 Self-Evolution Applied: ${result.evolutionDetails}\n`;
+      }
+
+      if (result.screenshot) {
+        response += `📸 Screenshot: ${result.screenshot}`;
+      }
+
+      return {
+        content: [{ type: 'text', text: response }]
+      };
+    }
+
+    case 'analyze_sentiment': {
+      const parsed = AnalyzeSentimentSchema.parse(args);
+      const sentiment = cryptoScraper.analyzeSentiment(parsed.text);
+
+      const emoji = {
+        POSITIVE: '📈',
+        NEGATIVE: '📉',
+        NEUTRAL: '➡️'
+      }[sentiment.label];
+
+      return {
+        content: [{
+          type: 'text',
+          text: `${emoji} Sentiment Analysis\n\n` +
+            `Text: "${parsed.text.substring(0, 100)}${parsed.text.length > 100 ? '...' : ''}"\n\n` +
+            `Label: ${sentiment.label}\n` +
+            `Score: ${sentiment.score} (-1 to 1)\n` +
+            `Keywords: ${sentiment.keywords.length > 0 ? sentiment.keywords.join(', ') : 'none detected'}`
+        }]
       };
     }
 
