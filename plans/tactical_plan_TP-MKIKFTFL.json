@@ -1,0 +1,202 @@
+{
+  "id": "TP-MKIKFTFL",
+  "created_at": "2026-01-17T17:12:58.305Z",
+  "updated_at": "2026-01-17T17:13:17.176Z",
+  "goal": {
+    "description": "Extract current Bitcoin price from CoinMarketCap",
+    "successCriteria": [
+      "Successfully navigate to CoinMarketCap",
+      "Locate Bitcoin price element",
+      "Extract and verify the price value",
+      "Confirm price format is valid (numeric with $ symbol)"
+    ],
+    "category": "data_extraction"
+  },
+  "preConditions": [
+    {
+      "condition": "Browser can be launched",
+      "required": true,
+      "verified": true
+    },
+    {
+      "condition": "Network connection available",
+      "required": true,
+      "verified": true
+    },
+    {
+      "condition": "CoinMarketCap is accessible",
+      "required": true,
+      "verified": true
+    }
+  ],
+  "safetyCheck": {
+    "passed": true,
+    "checkedAt": "2026-01-17T17:12:58.307Z",
+    "urlsToVisit": [
+      {
+        "url": "https://coinmarketcap.com",
+        "classification": "CAUTION",
+        "allowed": true
+      }
+    ],
+    "actionsReview": [
+      {
+        "action": "navigate https://coinmarketcap.com",
+        "risk": "low",
+        "approved": true
+      },
+      {
+        "action": "verify_page",
+        "risk": "low",
+        "approved": true
+      },
+      {
+        "action": "scroll_to_bitcoin [data-testid=\"price-cell\"], .cmc-table tbody tr:first-child",
+        "risk": "low",
+        "approved": true
+      },
+      {
+        "action": "extract_price div.sc-aef7b723-0, [class*=\"price\"], td:nth-child(4)",
+        "risk": "low",
+        "approved": true
+      },
+      {
+        "action": "verify_price",
+        "risk": "low",
+        "approved": true
+      },
+      {
+        "action": "screenshot",
+        "risk": "low",
+        "approved": true
+      }
+    ],
+    "violations": []
+  },
+  "steps": [
+    {
+      "id": 1,
+      "action": "navigate",
+      "target": "https://coinmarketcap.com",
+      "expectedOutcome": "CoinMarketCap homepage loaded",
+      "verificationMethod": {
+        "type": "url_match",
+        "criteria": "coinmarketcap.com"
+      },
+      "timeout": 30000,
+      "onFailure": "retry",
+      "maxRetries": 2,
+      "status": "completed",
+      "result": {
+        "success": true,
+        "message": "https://coinmarketcap.com/",
+        "screenshot": "C:\\AutonomousAgent\\screenshots\\bitcoin-task\\step_1_navigate.png",
+        "timestamp": "2026-01-17T17:13:08.621Z"
+      }
+    },
+    {
+      "id": 2,
+      "action": "verify_page",
+      "expectedOutcome": "Page contains Bitcoin listing",
+      "verificationMethod": {
+        "type": "text_present",
+        "criteria": "Bitcoin"
+      },
+      "timeout": 10000,
+      "onFailure": "retry",
+      "maxRetries": 2,
+      "status": "completed",
+      "result": {
+        "success": true,
+        "message": "Text found",
+        "screenshot": "C:\\AutonomousAgent\\screenshots\\verification\\text_verify_1768669990016.png",
+        "timestamp": "2026-01-17T17:13:10.157Z"
+      }
+    },
+    {
+      "id": 3,
+      "action": "scroll_to_bitcoin",
+      "target": "[data-testid=\"price-cell\"], .cmc-table tbody tr:first-child",
+      "expectedOutcome": "Bitcoin row is visible",
+      "verificationMethod": {
+        "type": "element_visible",
+        "criteria": "Bitcoin price cell"
+      },
+      "timeout": 10000,
+      "onFailure": "self_correct",
+      "maxRetries": 2,
+      "status": "failed",
+      "result": {
+        "success": false,
+        "message": "Could not locate Bitcoin row with any selector",
+        "timestamp": "2026-01-17T17:13:14.022Z"
+      }
+    },
+    {
+      "id": 4,
+      "action": "extract_price",
+      "target": "div.sc-aef7b723-0, [class*=\"price\"], td:nth-child(4)",
+      "expectedOutcome": "Bitcoin price extracted",
+      "verificationMethod": {
+        "type": "text_present",
+        "criteria": "$"
+      },
+      "timeout": 5000,
+      "onFailure": "self_correct",
+      "maxRetries": 2,
+      "status": "completed",
+      "result": {
+        "success": true,
+        "message": "Extracted price: $1",
+        "screenshot": "C:\\AutonomousAgent\\screenshots\\bitcoin-task\\step_4_price.png",
+        "timestamp": "2026-01-17T17:13:15.499Z"
+      }
+    },
+    {
+      "id": 5,
+      "action": "verify_price",
+      "expectedOutcome": "Price is valid numeric format",
+      "verificationMethod": {
+        "type": "custom",
+        "criteria": "Price matches $X,XXX.XX format"
+      },
+      "timeout": 5000,
+      "onFailure": "abort",
+      "maxRetries": 2,
+      "status": "completed",
+      "result": {
+        "success": true,
+        "message": "Price format valid: $1",
+        "timestamp": "2026-01-17T17:13:16.250Z"
+      }
+    },
+    {
+      "id": 6,
+      "action": "screenshot",
+      "expectedOutcome": "Final screenshot captured",
+      "verificationMethod": {
+        "type": "custom",
+        "criteria": "Screenshot saved"
+      },
+      "timeout": 5000,
+      "onFailure": "skip",
+      "maxRetries": 2,
+      "status": "completed",
+      "result": {
+        "success": true,
+        "message": "Screenshot saved: C:\\AutonomousAgent\\screenshots\\bitcoin-task\\final_bitcoin_price.png",
+        "screenshot": "C:\\AutonomousAgent\\screenshots\\bitcoin-task\\final_bitcoin_price.png",
+        "timestamp": "2026-01-17T17:13:17.176Z"
+      }
+    }
+  ],
+  "status": "failed",
+  "currentStep": 7,
+  "startedAt": "2026-01-17T17:12:58.870Z",
+  "completedAt": "2026-01-17T17:13:17.176Z",
+  "outcome": {
+    "success": false,
+    "summary": "Failed at step 6: Screenshot saved: C:\\AutonomousAgent\\screenshots\\bitcoin-task\\final_bitcoin_price.png",
+    "lessonId": 24
+  }
+}
