@@ -1,0 +1,74 @@
+{
+  "id": "PB-MKIKXKOL-7RQR",
+  "name": "Crypto Price Extraction",
+  "description": "Extract cryptocurrency price, volume, and market data from CoinMarketCap",
+  "version": 1,
+  "created_at": "2026-01-17T17:26:46.773Z",
+  "updated_at": "2026-01-17T17:26:46.773Z",
+  "taskTypes": [
+    "data_extraction",
+    "crypto_data"
+  ],
+  "keywords": [
+    "price",
+    "crypto",
+    "ethereum",
+    "bitcoin",
+    "coinmarketcap"
+  ],
+  "category": "crypto",
+  "steps": [
+    {
+      "action": "navigate",
+      "tool": "web_operator",
+      "args": {
+        "url": "https://coinmarketcap.com/currencies/{symbol}/"
+      },
+      "expectedOutcome": "Crypto page loaded",
+      "id": 1
+    },
+    {
+      "action": "wait_for_selector",
+      "tool": "web_operator",
+      "args": {
+        "selectors": [
+          "tr:nth-child(3) td:nth-child(4) span",
+          "td:nth-child(4) span"
+        ]
+      },
+      "expectedOutcome": "Price element visible",
+      "id": 2
+    },
+    {
+      "action": "extract_text",
+      "tool": "web_operator",
+      "args": {
+        "selectors": [
+          "tr:nth-child(3) td:nth-child(4) span",
+          "td:nth-child(4) span"
+        ]
+      },
+      "expectedOutcome": "Price extracted",
+      "id": 3
+    },
+    {
+      "action": "verify",
+      "tool": "visual_verification",
+      "args": {
+        "type": "text_present",
+        "criteria": "$"
+      },
+      "expectedOutcome": "Price verified",
+      "id": 4
+    }
+  ],
+  "metrics": {
+    "timesUsed": 0,
+    "successes": 0,
+    "failures": 0
+  },
+  "verification": {
+    "required": true
+  },
+  "status": "active"
+}

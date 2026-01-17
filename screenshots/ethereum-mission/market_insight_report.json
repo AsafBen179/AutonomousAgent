@@ -1,0 +1,33 @@
+{
+  "crypto": {
+    "symbol": "ETH",
+    "name": "Ethereum",
+    "price": "$3,324.59",
+    "priceChange24h": "1.68%",
+    "volume24h": "$15.04B",
+    "marketCap": "$401.26B",
+    "timestamp": "2026-01-17T17:25:45.458Z"
+  },
+  "headlines": [
+    {
+      "title": "Unable to extract news headlines",
+      "source": "N/A",
+      "sentiment": {
+        "label": "NEUTRAL",
+        "score": 0,
+        "keywords": []
+      }
+    }
+  ],
+  "synthesis": {
+    "priceDirection": "UP",
+    "overallSentiment": "NEUTRAL",
+    "alignment": "NEUTRAL - No clear correlation",
+    "summary": "Ethereum (ETH) is trading at $3,324.59, 1.68% in the last 24 hours. The price is showing upward momentum. News sentiment is neutral based on 1 recent headlines. "
+  },
+  "timestamp": "2026-01-17T17:26:46.772Z",
+  "sources": [
+    "CoinMarketCap",
+    "N/A"
+  ]
+}

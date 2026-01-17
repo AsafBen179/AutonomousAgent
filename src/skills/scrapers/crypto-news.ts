@@ -44,6 +44,10 @@ export const SCRAPER_CONFIGS = {
     selectors: {
       // Main article containers - multiple fallback options
       articleContainers: [
+
+      // Refined selectors (auto-updated by Self-Evolution)
+      'tr:nth-child(3) td:nth-child(4) span',
+      'td:nth-child(4) span',
         'article[class*="article"]',
         '[class*="story-card"]',
         '[class*="headline"]',
