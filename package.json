@@ -10,7 +10,9 @@
     "start": "node dist/agent-core.js",
     "guard": "node dist/guard/index.js",
     "memory": "node dist/memory/index.js",
+    "skills": "node dist/skills/index.js",
     "test": "npx tsx test-classifier.ts && npx tsx test-memory.ts",
+    "test:web": "npx tsx test-web-operator.ts",
     "lint": "eslint src/"
   },
   "keywords": [
@@ -25,6 +27,7 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.0.0",
     "better-sqlite3": "^11.0.0",
+    "playwright": "^1.57.0",
     "winston": "^3.11.0",
     "zod": "^3.22.4"
   },
