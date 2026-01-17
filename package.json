@@ -11,8 +11,10 @@
     "guard": "node dist/guard/index.js",
     "memory": "node dist/memory/index.js",
     "skills": "node dist/skills/index.js",
-    "test": "npx tsx test-classifier.ts && npx tsx test-memory.ts",
+    "evolution": "node dist/evolution/index.js",
+    "test": "npx tsx test-classifier.ts && npx tsx test-memory.ts && npx tsx test-seasp.ts",
     "test:web": "npx tsx test-web-operator.ts",
+    "test:seasp": "npx tsx test-seasp.ts",
     "lint": "eslint src/"
   },
   "keywords": [
